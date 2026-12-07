@@ -1,18 +1,15 @@
-"""One Line, No Mercy: Roast Your Codebase — make.fun entry.
+"""One Line, No Mercy: Roast Your Codebase.
 
-Writes a single brutally honest, funny roast of one line (at most
-180 characters) to /output/entry.txt.
+Entry: a single-sentence, single-line roast of our own codebase, written
+for the make.fun bounty "One Line, No Mercy: Roast Your Codebase".
 
-Python 3.13, standard library only. Deterministic: the same line is
-written on every run.
+The entry must be 1-180 characters, exactly one sentence, and exactly one
+line. This script validates the entry against those rules (plus a check
+for accidental double spaces) and writes it to /output/entry.txt.
 """
 
 import os
-from pathlib import Path
 
-# The entry: one sentence, a specific flaw (a 2,400-line utils module
-# of "temporary" helpers from 2023), and a sting aimed at the only
-# test coverage it has ever known.
 ENTRY = (
     "Our utils module is 2,400 lines of 'temporary' helpers from 2023, "
     "and the only test that covers them is the one developer who still "
@@ -20,33 +17,39 @@ ENTRY = (
 )
 
 MAX_CHARS = 180
-TERMINATORS = (".", "!", "?")
+
+SENTENCE_TERMINATORS = ".!?"
 
 
 def validate(text: str) -> None:
-    """Enforce the gate: 1-180 chars, one sentence, no hidden newlines."""
-    if not text.strip():
-        raise SystemExit("entry must not be empty")
-    if len(text) > MAX_CHARS:
-        raise SystemExit(
-            f"entry is {len(text)} characters, over the {MAX_CHARS} limit"
+    """Raise ValueError unless *text* satisfies every entry rule.
+
+    Checks, in order: length, surrounding whitespace, single line,
+    exactly one sentence ending in a terminator, and no double spaces.
+    """
+    if not (1 <= len(text) <= MAX_CHARS):
+        raise ValueError(
+            f"entry must be 1-{MAX_CHARS} characters, got {len(text)}"
         )
-    if any(ch in text for ch in "\r\n"):
-        raise SystemExit("entry must be a single line")
-    terminators = sum(text.count(t) for t in TERMINATORS)
-    if terminators != 1 or not text.endswith(TERMINATORS):
-        raise SystemExit("entry must be exactly one sentence")
+    if text != text.strip():
+        raise ValueError("entry must not have leading or trailing whitespace")
+    if "\r" in text or "\n" in text:
+        raise ValueError("entry must be a single line")
+    terminators = sum(1 for ch in text if ch in SENTENCE_TERMINATORS)
+    if terminators != 1:
+        raise ValueError(f"entry must contain exactly one sentence, got {terminators} terminators")
+    if not text.endswith(tuple(SENTENCE_TERMINATORS)):
+        raise ValueError("entry must end with a sentence terminator")
+    if "  " in text:
+        raise ValueError("entry must not contain double spaces")
 
 
 def main() -> None:
-    text = ENTRY.strip()
-    validate(text)
-
-    out_path = Path("/output") / "entry.txt"
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(text + "\n", encoding="utf-8")
-
-    print(f"wrote {len(text)} characters to {out_path}")
+    validate(ENTRY)
+    os.makedirs("/output", exist_ok=True)
+    with open("/output/entry.txt", "w", encoding="utf-8") as fh:
+        fh.write(ENTRY + "\n")
+    print(f"entry written: {len(ENTRY)} characters")
 
 
 if __name__ == "__main__":
